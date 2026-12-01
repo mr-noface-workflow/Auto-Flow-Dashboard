@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Flow — Dark Minimal AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 antialiased px-4 py-7">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-800/80 pb-4">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight text-white">
+          Auto-Flow <span class="text-zinc-500 font-normal">/ Dark Studio</span>
+        </h1>
+        <p class="text-xs text-zinc-400 mt-0.5">
+          লিংক পেস্ট করুন — ক্লিপ, টাইটেল, ক্যাপশন, হ্যাসট্যাগ, লিড CTA ও শিডিউল অটোমেটিক।
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+          Queue: <strong id="queueCount" class="text-white">0</strong>
+        </span>
+        <span class="px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+          Published: <strong id="pubCount" class="text-emerald-400">0</strong>
+        </span>
+      </div>
+    </header>
+
+    <!-- Backend URL Config Box -->
+    <div class="rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+      <label class="text-xs text-zinc-400 shrink-0">Backend URL:</label>
+      <input
+        id="apiBaseInput"
+        type="url"
+        placeholder="https://your-backend-url.onrender.com"
+        class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+      />
+      <button
+        id="saveApiBtn"
+        type="button"
+        class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium px-4 py-2 text-white transition cursor-pointer"
+      >
+        Save URL
+      </button>
+    </div>
+
+    <!-- Queue Empty Alert -->
+    <div id="alertBanner" class="hidden rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-xs sm:text-sm text-amber-200"></div>
+
+    <!-- Active Job Progress -->
+    <div id="jobBanner" class="hidden rounded-xl border border-sky-500/40 bg-sky-950/25 px-4 py-3 text-xs sm:text-sm text-sky-200 flex items-center gap-2.5">
+      <span class="h-2 w-2 rounded-full bg-sky-400 animate-ping"></span>
+      <span id="jobText"></span>
+    </div>
+
+    <!-- Main Paste Form -->
+    <form id="ingestForm" class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 space-y-3.5">
+      <div class="flex flex-col md:flex-row gap-2.5">
+        <input
+          id="videoUrlInput"
+          type="url"
+          required
+          placeholder="YouTube ভিডিও বা পডকাস্ট লিংক এখানে পেস্ট করুন..."
+          class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500"
+        />
+        <select id="targetClipsInput" class="rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-3 text-xs sm:text-sm text-zinc-200">
+          <option value="8">8 Shorts</option>
+          <option value="12" selected>12 Shorts</option>
+          <option value="20">20 Shorts</option>
+          <option value="25">25 Shorts</option>
+        </select>
+        <select id="intervalInput" class="rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-3 text-xs sm:text-sm text-zinc-200">
+          <option value="4">প্রতি ৪ ঘণ্টায়</option>
+          <option value="6" selected>প্রতি ৬ ঘণ্টায়</option>
+          <option value="12">প্রতি ১২ ঘণ্টায়</option>
+          <option value="24">প্রতিদিন ১টি</option>
+        </select>
+        <button
+          id="submitBtn"
+          type="submit"
+          class="rounded-xl bg-white text-zinc-950 font-medium text-sm px-5 py-3 hover:bg-zinc-200 transition cursor-pointer shrink-0"
+        >
+          Run Auto
+        </button>
+      </div>
+
+      <div id="platformsBox" class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-zinc-500">Platforms:</span>
+      </div>
+    </form>
+
+    <!-- Clips Container -->
+    <div id="clipsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </div>
+
+  <script>
+    const PLATFORMS = ["YouTube Shorts", "Instagram Reels", "TikTok", "Facebook Reels"];
+    let selectedPlatforms = [...PLATFORMS];
+
+    const apiBaseInput = document.getElementById("apiBaseInput");
+    const saveApiBtn = document.getElementById("saveApiBtn");
+    const ingestForm = document.getElementById("ingestForm");
+    const platformsBox = document.getElementById("platformsBox");
+    const clipsGrid = document.getElementById("clipsGrid");
+    const alertBanner = document.getElementById("alertBanner");
+    const jobBanner = document.getElementById("jobBanner");
+    const jobText = document.getElementById("jobText");
+    const queueCount = document.getElementById("queueCount");
+    const pubCount = document.getElementById("pubCount");
+
+    function getApiBase() {
+      return (localStorage.getItem("autoflow_api_base") || "").replace(/\/+$/, "");
+    }
+
+    apiBaseInput.value = getApiBase();
+
+    saveApiBtn.addEventListener("click", () => {
+      const cleaned = apiBaseInput.value.trim().replace(/\/+$/, "");
+      localStorage.setItem("autoflow_api_base", cleaned);
+      apiBaseInput.value = cleaned;
+      refreshState();
+    });
+
+    function renderPlatforms() {
+      platformsBox.innerHTML = '<span class="text-zinc-500">Platforms:</span>';
+      PLATFORMS.forEach((p) => {
+        const active = selectedPlatforms.includes(p);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `${active ? "✓ " : "+ "}${p}`;
+        btn.className = active
+          ? "px-3 py-1 rounded-full bg-zinc-100 text-zinc-950 font-medium cursor-pointer"
+          : "px-3 py-1 rounded-full bg-zinc-950 text-zinc-400 border border-zinc-800 cursor-pointer";
+        btn.onclick = () => {
+          selectedPlatforms = active
+            ? selectedPlatforms.filter((x) => x !== p)
+            : [...selectedPlatforms, p];
+          if (selectedPlatforms.length === 0) selectedPlatforms = [p];
+          renderPlatforms();
+        };
+        platformsBox.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    async function refreshState() {
+      const base = getApiBase();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}/api/state`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const clips = data.clips || [];
+        queueCount.textContent = clips.filter((c) => c.status === "scheduled").length;
+        pubCount.textContent = clips.filter((c) => c.status === "published").length;
+
+        if (data.needs_new_video_alert && data.alert_message) {
+          alertBanner.textContent = `🔔 ${data.alert_message}`;
+          alertBanner.classList.remove("hidden");
+        } else {
+          alertBanner.classList.add("hidden");
+        }
+
+        const running = data.active_job && (data.active_job.status === "queued" || data.active_job.status === "processing");
+        if (running) {
+          jobText.textContent = data.active_job.message || "Processing...";
+          jobBanner.classList.remove("hidden");
+        } else {
+          jobBanner.classList.add("hidden");
+        }
+
+        clipsGrid.innerHTML = clips.map((clip) => {
+          const videoBlock = clip.video_url
+            ? `<div class="rounded-xl overflow-hidden bg-black border border-zinc-800 flex justify-center">
+                 <video src="${base}${clip.video_url}" controls preload="metadata" class="max-h-64 w-auto"></video>
+               </div>`
+            : "";
+
+          const tagsHtml = (clip.hashtags || [])
+            .map((t) => `<span class="text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded">${escapeHtml(t.startsWith("#") ? t : "#" + t)}</span>`)
+            .join("");
+
+          const statusBadge = clip.status === "published"
+            ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Published</span>`
+            : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${new Date(clip.scheduled_at).toLocaleString()}</span>`;
+
+          const pubBtn = clip.status !== "published"
+            ? `<button onclick="publishClip('${clip.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-white text-zinc-950 font-medium hover:bg-zinc-200 cursor-pointer">Publish</button>`
+            : "";
+
+          const dlBtn = clip.video_url
+            ? `<a href="${base}${clip.video_url}" download="clip-${clip.id}.mp4" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">MP4</a>`
+            : "";
+
+          return `
+            <article class="rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-4 flex flex-col justify-between gap-3.5">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 text-zinc-400">
+                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-mono">${clip.start_sec}s–${clip.end_sec}s</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Score ${clip.viral_score}</span>
+                  </div>
+                  ${statusBadge}
+                </div>
+                ${videoBlock}
+                <h2 class="text-sm sm:text-base font-semibold text-white">${escapeHtml(clip.title)}</h2>
+                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">${escapeHtml(clip.caption)}</p>
+                <p class="text-xs text-sky-400">🎯 ${escapeHtml(clip.lead_cta)}</p>
+                <div class="flex flex-wrap gap-1.5">${tagsHtml}</div>
+              </div>
+              <div class="pt-2.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button onclick='copyClip(${JSON.stringify(clip.id)}, ${JSON.stringify(`${clip.title}\n\n${clip.caption}\n\n${clip.lead_cta}\n\n${(clip.hashtags || []).join(" ")}`)})' class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 cursor-pointer">Copy</button>
+                  ${dlBtn}
+                </div>
+                <div class="flex items-center gap-2">
+                  ${pubBtn}
+                  <button onclick="deleteClip('${clip.id}')" class="text-xs px-2 py-1.5 text-zinc-500 hover:text-red-400 cursor-pointer">Delete</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    window.copyClip = function (id, text) {
+      navigator.clipboard.writeText(text);
+    };
+
+    window.publishClip = async function (id) {
+      const base = getApiBase();
+      if (!base) return;
+      await fetch(`${base}/api/clips/${id}/publish-now`, { method: "POST" });
+      refreshState();
+    };
+
+    window.deleteClip = async function (id) {
+      const base = getApiBase();
+      if (!base) return;
+      await fetch(`${base}/api/clips/${id}`, { method: "DELETE" });
+      refreshState();
+    };
+
+    ingestForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const base = getApiBase();
+      const url = document.getElementById("videoUrlInput").value.trim();
+      if (!base) {
+        alert("আগে উপরে আপনার Backend URL বসিয়ে Save URL চাপুন।");
+        return;
+      }
+      if (!url) return;
+
+      const res = await fetch(`${base}/api/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          target_clips: Number(document.getElementById("targetClipsInput").value),
+          interval_hours: Number(document.getElementById("intervalInput").value),
+          platforms: selectedPlatforms,
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("videoUrlInput").value = "";
+        refreshState();
+      }
+    });
+
+    renderPlatforms();
+    refreshState();
+    setInterval(refreshState, 3000);
+  </script>
+</body>
+</html>
