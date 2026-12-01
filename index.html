@@ -18,7 +18,14 @@
           লিংক পেস্ট করুন — ক্লিপ, টাইটেল, ক্যাপশন, হ্যাসট্যাগ, লিড CTA ও শিডিউল অটোমেটিক।
         </p>
       </div>
-      <div class="flex items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          id="toggleUrlBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition cursor-pointer"
+        >
+          API URL
+        </button>
         <span class="px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
           Queue: <strong id="queueCount" class="text-white">0</strong>
         </span>
@@ -28,13 +35,13 @@
       </div>
     </header>
 
-    <!-- Backend URL Config Box -->
-    <div class="rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+    <!-- Backend URL Config Box (Hidden once saved) -->
+    <div id="urlConfigBox" class="hidden rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
       <label class="text-xs text-zinc-400 shrink-0">Backend URL:</label>
       <input
         id="apiBaseInput"
         type="url"
-        placeholder="https://your-backend-url.onrender.com"
+        placeholder="https://auto-flow-izpx.onrender.com"
         class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
       />
       <button
@@ -99,6 +106,8 @@
     const PLATFORMS = ["YouTube Shorts", "Instagram Reels", "TikTok", "Facebook Reels"];
     let selectedPlatforms = [...PLATFORMS];
 
+    const urlConfigBox = document.getElementById("urlConfigBox");
+    const toggleUrlBtn = document.getElementById("toggleUrlBtn");
     const apiBaseInput = document.getElementById("apiBaseInput");
     const saveApiBtn = document.getElementById("saveApiBtn");
     const ingestForm = document.getElementById("ingestForm");
@@ -114,12 +123,26 @@
       return (localStorage.getItem("autoflow_api_base") || "").replace(/\/+$/, "");
     }
 
+    function syncUrlBoxVisibility() {
+      if (getApiBase()) {
+        urlConfigBox.classList.add("hidden");
+      } else {
+        urlConfigBox.classList.remove("hidden");
+      }
+    }
+
     apiBaseInput.value = getApiBase();
+    syncUrlBoxVisibility();
+
+    toggleUrlBtn.addEventListener("click", () => {
+      urlConfigBox.classList.toggle("hidden");
+    });
 
     saveApiBtn.addEventListener("click", () => {
       const cleaned = apiBaseInput.value.trim().replace(/\/+$/, "");
       localStorage.setItem("autoflow_api_base", cleaned);
       apiBaseInput.value = cleaned;
+      syncUrlBoxVisibility();
       refreshState();
     });
 
@@ -257,7 +280,7 @@
       const base = getApiBase();
       const url = document.getElementById("videoUrlInput").value.trim();
       if (!base) {
-        alert("আগে উপরে আপনার Backend URL বসিয়ে Save URL চাপুন।");
+        urlConfigBox.classList.remove("hidden");
         return;
       }
       if (!url) return;
