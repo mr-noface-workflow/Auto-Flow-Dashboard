@@ -15,7 +15,7 @@
           Auto-Flow <span class="text-zinc-500 font-normal">/ Dark Studio</span>
         </h1>
         <p class="text-xs text-zinc-400 mt-0.5">
-          লিংক পেস্ট করুন — ক্লিপ, টাইটেল, ক্যাপশন, হ্যাসট্যাগ, লিড CTA ও শিডিউল অটোমেটিক।
+          লিংক পেস্ট করুন — ক্লিপ, প্ল্যাটফর্ম-ভিত্তিক টাইটেল, ক্যাপশন, হ্যাসট্যাগ, লিড CTA ও শিডিউল অটোমেটিক।
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -104,7 +104,16 @@
 
   <script>
     const PLATFORMS = ["YouTube Shorts", "Instagram Reels", "TikTok", "Facebook Reels"];
+    const PLATFORM_KEY_MAP = {
+      "YouTube Shorts": "youtube_shorts",
+      "Instagram Reels": "instagram_reels",
+      "TikTok": "tiktok",
+      "Facebook Reels": "facebook_reels",
+    };
+
     let selectedPlatforms = [...PLATFORMS];
+    let activeCardPlatform = {};
+    let latestClips = [];
 
     const urlConfigBox = document.getElementById("urlConfigBox");
     const toggleUrlBtn = document.getElementById("toggleUrlBtn");
@@ -168,10 +177,98 @@
     }
 
     function escapeHtml(str = "") {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return String(str).replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
     }
+
+    function getSpecForClip(clip) {
+      const chosenLabel = activeCardPlatform[clip.id] || (clip.platforms && clip.platforms[0]) || "YouTube Shorts";
+      const key = PLATFORM_KEY_MAP[chosenLabel] || "youtube_shorts";
+      const posts = clip.platform_posts || {};
+      const spec = posts[key] || {};
+      return {
+        label: chosenLabel,
+        title: spec.title || clip.title,
+        caption: spec.caption || clip.caption,
+        cta: spec.cta || clip.lead_cta,
+        hashtags: Array.isArray(spec.hashtags) && spec.hashtags.length ? spec.hashtags : (clip.hashtags || []),
+      };
+    }
+
+    function renderClips() {
+      const base = getApiBase();
+      clipsGrid.innerHTML = latestClips.map((clip) => {
+        const spec = getSpecForClip(clip);
+        const availablePlatforms = (clip.platforms && clip.platforms.length) ? clip.platforms : PLATFORMS;
+
+        const videoBlock = clip.video_url
+          ? `<div class="rounded-xl overflow-hidden bg-black border border-zinc-800 flex justify-center">
+               <video src="${base}${clip.video_url}" controls preload="metadata" class="max-h-64 w-auto"></video>
+             </div>`
+          : "";
+
+        const tabButtons = availablePlatforms.map((p) => {
+          const isSelected = p === spec.label;
+          return `<button type="button" onclick="selectCardPlatform('${clip.id}', '${escapeHtml(p)}')" class="text-[11px] px-2.5 py-1 rounded-md cursor-pointer ${
+            isSelected ? "bg-zinc-100 text-zinc-950 font-medium" : "bg-zinc-950 text-zinc-400 border border-zinc-800 hover:text-white"
+          }">${escapeHtml(p)}</button>`;
+        }).join("");
+
+        const tagsHtml = (spec.hashtags || [])
+          .map((t) => `<span class="text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded">${escapeHtml(t.startsWith("#") ? t : "#" + t)}</span>`)
+          .join("");
+
+        const statusBadge = clip.status === "published"
+          ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Published</span>`
+          : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${new Date(clip.scheduled_at).toLocaleString()}</span>`;
+
+        const pubBtn = clip.status !== "published"
+          ? `<button onclick="publishClip('${clip.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-white text-zinc-950 font-medium hover:bg-zinc-200 cursor-pointer">Publish</button>`
+          : "";
+
+        const dlBtn = clip.video_url
+          ? `<a href="${base}${clip.video_url}" download="clip-${clip.id}.mp4" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">MP4</a>`
+          : "";
+
+        const copyPayload = `${spec.title}\n\n${spec.caption}\n\n${spec.cta}\n\n${(spec.hashtags || []).map((t) => (t.startsWith("#") ? t : "#" + t)).join(" ")}`;
+
+        return `
+          <article class="rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-4 flex flex-col justify-between gap-3.5">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 text-zinc-400">
+                  <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-mono">${clip.start_sec}s–${clip.end_sec}s</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Score ${clip.viral_score}</span>
+                </div>
+                ${statusBadge}
+              </div>
+              ${videoBlock}
+              <div class="flex flex-wrap gap-1.5 pt-0.5">${tabButtons}</div>
+              <h2 class="text-sm sm:text-base font-semibold text-white">${escapeHtml(spec.title)}</h2>
+              <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line">${escapeHtml(spec.caption)}</p>
+              <p class="text-xs text-sky-400">🎯 ${escapeHtml(spec.cta)}</p>
+              <div class="flex flex-wrap gap-1.5">${tagsHtml}</div>
+            </div>
+            <div class="pt-2.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button onclick='copyText(${JSON.stringify(copyPayload)})' class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 cursor-pointer">Copy (${escapeHtml(spec.label.split(" ")[0])})</button>
+                ${dlBtn}
+              </div>
+              <div class="flex items-center gap-2">
+                ${pubBtn}
+                <button onclick="deleteClip('${clip.id}')" class="text-xs px-2 py-1.5 text-zinc-500 hover:text-red-400 cursor-pointer">Delete</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.selectCardPlatform = function (clipId, label) {
+      activeCardPlatform[clipId] = label;
+      renderClips();
+    };
 
     async function refreshState() {
       const base = getApiBase();
@@ -181,9 +278,9 @@
         if (!res.ok) return;
         const data = await res.json();
 
-        const clips = data.clips || [];
-        queueCount.textContent = clips.filter((c) => c.status === "scheduled").length;
-        pubCount.textContent = clips.filter((c) => c.status === "published").length;
+        latestClips = data.clips || [];
+        queueCount.textContent = latestClips.filter((c) => c.status === "scheduled").length;
+        pubCount.textContent = latestClips.filter((c) => c.status === "published").length;
 
         if (data.needs_new_video_alert && data.alert_message) {
           alertBanner.textContent = `🔔 ${data.alert_message}`;
@@ -200,64 +297,13 @@
           jobBanner.classList.add("hidden");
         }
 
-        clipsGrid.innerHTML = clips.map((clip) => {
-          const videoBlock = clip.video_url
-            ? `<div class="rounded-xl overflow-hidden bg-black border border-zinc-800 flex justify-center">
-                 <video src="${base}${clip.video_url}" controls preload="metadata" class="max-h-64 w-auto"></video>
-               </div>`
-            : "";
-
-          const tagsHtml = (clip.hashtags || [])
-            .map((t) => `<span class="text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded">${escapeHtml(t.startsWith("#") ? t : "#" + t)}</span>`)
-            .join("");
-
-          const statusBadge = clip.status === "published"
-            ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Published</span>`
-            : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${new Date(clip.scheduled_at).toLocaleString()}</span>`;
-
-          const pubBtn = clip.status !== "published"
-            ? `<button onclick="publishClip('${clip.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-white text-zinc-950 font-medium hover:bg-zinc-200 cursor-pointer">Publish</button>`
-            : "";
-
-          const dlBtn = clip.video_url
-            ? `<a href="${base}${clip.video_url}" download="clip-${clip.id}.mp4" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">MP4</a>`
-            : "";
-
-          return `
-            <article class="rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-4 flex flex-col justify-between gap-3.5">
-              <div class="space-y-2.5">
-                <div class="flex items-center justify-between gap-2 text-xs">
-                  <div class="flex items-center gap-2 text-zinc-400">
-                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-mono">${clip.start_sec}s–${clip.end_sec}s</span>
-                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Score ${clip.viral_score}</span>
-                  </div>
-                  ${statusBadge}
-                </div>
-                ${videoBlock}
-                <h2 class="text-sm sm:text-base font-semibold text-white">${escapeHtml(clip.title)}</h2>
-                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">${escapeHtml(clip.caption)}</p>
-                <p class="text-xs text-sky-400">🎯 ${escapeHtml(clip.lead_cta)}</p>
-                <div class="flex flex-wrap gap-1.5">${tagsHtml}</div>
-              </div>
-              <div class="pt-2.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <button onclick='copyClip(${JSON.stringify(clip.id)}, ${JSON.stringify(`${clip.title}\n\n${clip.caption}\n\n${clip.lead_cta}\n\n${(clip.hashtags || []).join(" ")}`)})' class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 cursor-pointer">Copy</button>
-                  ${dlBtn}
-                </div>
-                <div class="flex items-center gap-2">
-                  ${pubBtn}
-                  <button onclick="deleteClip('${clip.id}')" class="text-xs px-2 py-1.5 text-zinc-500 hover:text-red-400 cursor-pointer">Delete</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join("");
+        renderClips();
       } catch (e) {
         console.error(e);
       }
     }
 
-    window.copyClip = function (id, text) {
+    window.copyText = function (text) {
       navigator.clipboard.writeText(text);
     };
 
