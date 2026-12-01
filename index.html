@@ -35,7 +35,7 @@
       </div>
     </header>
 
-    <!-- Backend URL Config Box (Hidden once saved) -->
+    <!-- Backend URL Config Box -->
     <div id="urlConfigBox" class="hidden rounded-2xl bg-zinc-900/50 border border-zinc-800/90 p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
       <label class="text-xs text-zinc-400 shrink-0">Backend URL:</label>
       <input
@@ -203,10 +203,13 @@
         const availablePlatforms = (clip.platforms && clip.platforms.length) ? clip.platforms : PLATFORMS;
 
         const videoBlock = clip.video_url
-          ? `<div class="rounded-xl overflow-hidden bg-black border border-zinc-800 flex justify-center">
-               <video src="${base}${clip.video_url}" controls preload="metadata" class="max-h-64 w-auto"></video>
+          ? `<div class="rounded-xl overflow-hidden bg-black border border-zinc-800 flex flex-col items-center p-2 gap-1.5">
+               <video src="${base}${clip.video_url}" controls playsinline preload="metadata" class="max-h-72 w-full rounded-lg bg-black"></video>
+               <span class="text-[11px] text-emerald-400">✓ 9:16 Video Ready — চালিয়ে দেখুন</span>
              </div>`
-          : "";
+          : `<div class="rounded-xl bg-zinc-950 border border-amber-500/30 px-3 py-2.5 text-[11px] text-amber-300">
+               ⚠ কোনো ভিডিও ফাইল তৈরি হয়নি (YouTube থেকে ডাউনলোড হয়নি, শুধু টেক্সট প্ল্যান তৈরি হয়েছে)
+             </div>`;
 
         const tabButtons = availablePlatforms.map((p) => {
           const isSelected = p === spec.label;
@@ -228,7 +231,7 @@
           : "";
 
         const dlBtn = clip.video_url
-          ? `<a href="${base}${clip.video_url}" download="clip-${clip.id}.mp4" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">MP4</a>`
+          ? `<a href="${base}${clip.video_url}" download="clip-${clip.id}.mp4" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">Download MP4</a>`
           : "";
 
         const copyPayload = `${spec.title}\n\n${spec.caption}\n\n${spec.cta}\n\n${(spec.hashtags || []).map((t) => (t.startsWith("#") ? t : "#" + t)).join(" ")}`;
