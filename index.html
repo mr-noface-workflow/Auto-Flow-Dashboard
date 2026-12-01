@@ -1,7 +1,612 @@
-<input
-  id="videoUrlInput"
-  type="text"
-  required
-  placeholder="যেকোনো টপিক বা উপদেশমূলক কথা লিখুন (যেমন: ধৈর্যের শক্তি বা সময়ের সঠিক ব্যবহার)..."
-  class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500"
-/>
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Flow — Animated Story Studio</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121216;
+      --card-2: #18181f;
+      --border: #27272f;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: 24px 16px 60px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .title span {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 14px;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); }
+    .pill strong.green { color: var(--ok); }
+    button, select, input {
+      font-family: inherit;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #22222c; }
+    .btn-primary {
+      background: #ffffff;
+      color: #09090b;
+      border-color: #ffffff;
+      font-weight: 600;
+      padding: 11px 18px;
+    }
+    .btn-primary:hover { background: #e4e4e7; }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-danger {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn-danger:hover { color: var(--danger); }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .hidden { display: none !important; }
+    .url-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .input {
+      flex: 1;
+      min-width: 220px;
+      background: #0b0b0e;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .input:focus { outline: none; border-color: var(--accent); }
+    .select {
+      background: #0b0b0e;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .form-main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .platforms-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .plat-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0b0b0e;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .plat-chip.active {
+      background: #ffffff;
+      color: #09090b;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+    .banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .banner-warn {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+    .banner-info {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .tag-pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .score-pill {
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--ok);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .video-box {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+    .video-box video {
+      width: 100%;
+      max-height: 290px;
+      border-radius: 8px;
+      background: #000;
+    }
+    .video-ok {
+      font-size: 11px;
+      color: var(--ok);
+      margin-top: 6px;
+    }
+    .video-missing {
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      font-size: 12px;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0b0b0e;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #09090b;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+    .clip-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .clip-cap {
+      margin: 0;
+      font-size: 13px;
+      color: #d4d4d8;
+      white-space: pre-line;
+    }
+    .clip-cta {
+      margin: 0;
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tags span {
+      font-size: 11px;
+      color: var(--muted);
+      background: #0b0b0e;
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .foot-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    a.dl-link {
+      text-decoration: none;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 class="title">Auto-Flow <span>/ Animated Story Studio</span></h1>
+        <p class="subtitle">যেকোনো টপিক বা উপদেশমূলক কথা লিখুন — ১–১.৫ মিনিটের কার্টুন/অ্যানিমেটেড গল্পের ভিডিও তৈরি হবে।</p>
+      </div>
+      <div class="badges">
+        <button id="toggleUrlBtn" type="button" class="btn btn-sm">API URL</button>
+        <span class="pill">Queue: <strong id="queueCount">0</strong></span>
+        <span class="pill">Published: <strong id="pubCount" class="green">0</strong></span>
+      </div>
+    </header>
+
+    <div id="urlConfigBox" class="box url-row hidden">
+      <label style="font-size:12px;color:#a1a1aa;">Backend URL:</label>
+      <input id="apiBaseInput" type="url" class="input" placeholder="https://auto-flow-izpx.onrender.com" />
+      <button id="saveApiBtn" type="button" class="btn">Save URL</button>
+    </div>
+
+    <div id="alertBanner" class="banner banner-warn hidden"></div>
+    <div id="jobBanner" class="banner banner-info hidden"><span id="jobText"></span></div>
+
+    <form id="ingestForm" class="box">
+      <div class="form-main">
+        <input
+          id="videoUrlInput"
+          type="text"
+          required
+          class="input"
+          placeholder="যেকোনো টপিক বা উপদেশমূলক কথা লিখুন (যেমন: ধৈর্যের শক্তি বা সময়ের সঠিক ব্যবহার)..."
+        />
+        <select id="targetClipsInput" class="select">
+          <option value="1" selected>1 Story Video</option>
+          <option value="2">2 Story Videos</option>
+          <option value="3">3 Story Videos</option>
+        </select>
+        <select id="intervalInput" class="select">
+          <option value="4">প্রতি ৪ ঘণ্টায়</option>
+          <option value="6" selected>প্রতি ৬ ঘণ্টায়</option>
+          <option value="12">প্রতি ১২ ঘণ্টায়</option>
+          <option value="24">প্রতিদিন ১টি</option>
+        </select>
+        <button id="submitBtn" type="submit" class="btn btn-primary">Run Auto</button>
+      </div>
+      <div id="platformsBox" class="platforms-row">
+        <span>Platforms:</span>
+      </div>
+    </form>
+
+    <div id="clipsGrid" class="grid"></div>
+  </div>
+
+  <script>
+    const PLATFORMS = ["YouTube Shorts", "Instagram Reels", "TikTok", "Facebook Reels"];
+    const PLATFORM_KEY_MAP = {
+      "YouTube Shorts": "youtube_shorts",
+      "Instagram Reels": "instagram_reels",
+      "TikTok": "tiktok",
+      "Facebook Reels": "facebook_reels",
+    };
+
+    let selectedPlatforms = [...PLATFORMS];
+    let activeCardPlatform = {};
+    let latestClips = [];
+
+    const urlConfigBox = document.getElementById("urlConfigBox");
+    const toggleUrlBtn = document.getElementById("toggleUrlBtn");
+    const apiBaseInput = document.getElementById("apiBaseInput");
+    const saveApiBtn = document.getElementById("saveApiBtn");
+    const ingestForm = document.getElementById("ingestForm");
+    const platformsBox = document.getElementById("platformsBox");
+    const clipsGrid = document.getElementById("clipsGrid");
+    const alertBanner = document.getElementById("alertBanner");
+    const jobBanner = document.getElementById("jobBanner");
+    const jobText = document.getElementById("jobText");
+    const queueCount = document.getElementById("queueCount");
+    const pubCount = document.getElementById("pubCount");
+
+    function getApiBase() {
+      return (localStorage.getItem("autoflow_api_base") || "").replace(/\/+$/, "");
+    }
+
+    function syncUrlBoxVisibility() {
+      if (getApiBase()) urlConfigBox.classList.add("hidden");
+      else urlConfigBox.classList.remove("hidden");
+    }
+
+    apiBaseInput.value = getApiBase();
+    syncUrlBoxVisibility();
+
+    toggleUrlBtn.addEventListener("click", () => {
+      urlConfigBox.classList.toggle("hidden");
+    });
+
+    saveApiBtn.addEventListener("click", () => {
+      const cleaned = apiBaseInput.value.trim().replace(/\/+$/, "");
+      localStorage.setItem("autoflow_api_base", cleaned);
+      apiBaseInput.value = cleaned;
+      syncUrlBoxVisibility();
+      refreshState();
+    });
+
+    function renderPlatforms() {
+      platformsBox.innerHTML = "<span>Platforms:</span>";
+      PLATFORMS.forEach((p) => {
+        const active = selectedPlatforms.includes(p);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `${active ? "✓ " : "+ "}${p}`;
+        btn.className = "plat-chip" + (active ? " active" : "");
+        btn.onclick = () => {
+          selectedPlatforms = active
+            ? selectedPlatforms.filter((x) => x !== p)
+            : [...selectedPlatforms, p];
+          if (selectedPlatforms.length === 0) selectedPlatforms = [p];
+          renderPlatforms();
+        };
+        platformsBox.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function getSpecForClip(clip) {
+      const chosenLabel = activeCardPlatform[clip.id] || (clip.platforms && clip.platforms[0]) || "YouTube Shorts";
+      const key = PLATFORM_KEY_MAP[chosenLabel] || "youtube_shorts";
+      const posts = clip.platform_posts || {};
+      const spec = posts[key] || {};
+      return {
+        label: chosenLabel,
+        title: spec.title || clip.title,
+        caption: spec.caption || clip.caption,
+        cta: spec.cta || clip.lead_cta,
+        hashtags: Array.isArray(spec.hashtags) && spec.hashtags.length ? spec.hashtags : (clip.hashtags || []),
+      };
+    }
+
+    function renderClips() {
+      const base = getApiBase();
+      clipsGrid.innerHTML = latestClips.map((clip) => {
+        const spec = getSpecForClip(clip);
+        const availablePlatforms = (clip.platforms && clip.platforms.length) ? clip.platforms : PLATFORMS;
+
+        const videoBlock = clip.video_url
+          ? `<div class="video-box">
+               <video src="${base}${clip.video_url}" controls playsinline preload="metadata"></video>
+               <div class="video-ok">✓ 9:16 Animated Story Ready — চালিয়ে দেখুন</div>
+             </div>`
+          : `<div class="video-missing">⚠ ভিডিও ফাইল তৈরি হয়নি।</div>`;
+
+        const tabButtons = availablePlatforms.map((p) => {
+          const isSelected = p === spec.label;
+          return `<button type="button" onclick="selectCardPlatform('${clip.id}', '${escapeHtml(p)}')" class="tab-btn ${isSelected ? "active" : ""}">${escapeHtml(p)}</button>`;
+        }).join("");
+
+        const tagsHtml = (spec.hashtags || [])
+          .map((t) => `<span>${escapeHtml(t.startsWith("#") ? t : "#" + t)}</span>`)
+          .join("");
+
+        const statusBadge = clip.status === "published"
+          ? `<span class="score-pill">Published</span>`
+          : `<span class="tag-pill">${escapeHtml(new Date(clip.scheduled_at).toLocaleString())}</span>`;
+
+        const pubBtn = clip.status !== "published"
+          ? `<button onclick="publishClip('${clip.id}')" class="btn btn-sm btn-primary">Publish</button>`
+          : "";
+
+        const dlBtn = clip.video_url
+          ? `<a href="${base}${clip.video_url}" download="story-${clip.id}.mp4" class="btn btn-sm dl-link">MP4</a>`
+          : "";
+
+        const copyPayload = `${spec.title}\n\n${spec.caption}\n\n${spec.cta}\n\n${(spec.hashtags || []).map((t) => (t.startsWith("#") ? t : "#" + t)).join(" ")}`;
+
+        return `
+          <article class="card">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="card-top">
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <span class="tag-pill">${clip.start_sec}s–${clip.end_sec}s</span>
+                  <span class="score-pill">Score ${clip.viral_score}</span>
+                </div>
+                ${statusBadge}
+              </div>
+              ${videoBlock}
+              <div class="tabs">${tabButtons}</div>
+              <h2 class="clip-title">${escapeHtml(spec.title)}</h2>
+              <p class="clip-cap">${escapeHtml(spec.caption)}</p>
+              <p class="clip-cta">🎯 ${escapeHtml(spec.cta)}</p>
+              <div class="tags">${tagsHtml}</div>
+            </div>
+            <div class="card-foot">
+              <div class="foot-group">
+                <button onclick='copyText(${JSON.stringify(copyPayload)})' class="btn btn-sm">Copy (${escapeHtml(spec.label.split(" ")[0])})</button>
+                ${dlBtn}
+              </div>
+              <div class="foot-group">
+                ${pubBtn}
+                <button onclick="deleteClip('${clip.id}')" class="btn btn-sm btn-danger">Delete</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.selectCardPlatform = function (clipId, label) {
+      activeCardPlatform[clipId] = label;
+      renderClips();
+    };
+
+    async function refreshState() {
+      const base = getApiBase();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}/api/state`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        latestClips = data.clips || [];
+        queueCount.textContent = latestClips.filter((c) => c.status === "scheduled").length;
+        pubCount.textContent = latestClips.filter((c) => c.status === "published").length;
+
+        if (data.needs_new_video_alert && data.alert_message) {
+          alertBanner.textContent = `🔔 ${data.alert_message}`;
+          alertBanner.classList.remove("hidden");
+        } else {
+          alertBanner.classList.add("hidden");
+        }
+
+        const running = data.active_job && (data.active_job.status === "queued" || data.active_job.status === "processing");
+        if (running) {
+          jobText.textContent = data.active_job.message || "Processing...";
+          jobBanner.classList.remove("hidden");
+        } else {
+          jobBanner.classList.add("hidden");
+        }
+
+        renderClips();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    window.copyText = function (text) {
+      navigator.clipboard.writeText(text);
+    };
+
+    window.publishClip = async function (id) {
+      const base = getApiBase();
+      if (!base) return;
+      await fetch(`${base}/api/clips/${id}/publish-now`, { method: "POST" });
+      refreshState();
+    };
+
+    window.deleteClip = async function (id) {
+      const base = getApiBase();
+      if (!base) return;
+      await fetch(`${base}/api/clips/${id}`, { method: "DELETE" });
+      refreshState();
+    };
+
+    ingestForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const base = getApiBase();
+      const url = document.getElementById("videoUrlInput").value.trim();
+      if (!base) {
+        urlConfigBox.classList.remove("hidden");
+        return;
+      }
+      if (!url) return;
+
+      const res = await fetch(`${base}/api/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          target_clips: Number(document.getElementById("targetClipsInput").value),
+          interval_hours: Number(document.getElementById("intervalInput").value),
+          platforms: selectedPlatforms,
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("videoUrlInput").value = "";
+        refreshState();
+      }
+    });
+
+    renderPlatforms();
+    refreshState();
+    setInterval(refreshState, 3000);
+  </script>
+</body>
+</html>
